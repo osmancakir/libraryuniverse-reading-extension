@@ -50,9 +50,13 @@
     }
 
     const sentence = findContainingSentence(range, word);
-    const currentRequest = ++requestId;
 
     showLoadingCard(word, rect);
+    explain(word, sentence);
+  }
+
+  function explain(word, sentence) {
+    const currentRequest = ++requestId;
 
     chrome.runtime.sendMessage(
       {
@@ -70,15 +74,35 @@
         }
 
         if (!response?.ok) {
-          const needsSettings =
-            response?.error?.toLowerCase().includes("api key");
-          showError(response?.error || "Could not explain this word.", needsSettings);
+          showError(
+            response?.error || "Could not explain this word.",
+            response?.needsConnect ? () => connectThenRetry(word, sentence) : null
+          );
           return;
         }
 
         showExplanation(response.explanation);
       }
     );
+  }
+
+  function connectThenRetry(word, sentence) {
+    showLoadingMessage("Opening Library Universe…");
+
+    chrome.runtime.sendMessage({ type: "CONNECT_ACCOUNT" }, (response) => {
+      if (chrome.runtime.lastError) {
+        showError("The extension was reloaded. Refresh this page and try again.");
+        return;
+      }
+
+      if (!response?.ok) {
+        showError(response?.error || "Could not connect your account.");
+        return;
+      }
+
+      showLoadingMessage("Reading the sentence…");
+      explain(word, sentence);
+    });
   }
 
   function cleanSelectedWord(rawSelection) {
@@ -387,13 +411,30 @@
   function showLoadingCard(word, rect) {
     ensureCard();
     shadow.querySelector(".word").textContent = word;
-    shadow.querySelector(".body").innerHTML = `
-      <div class="loading">
-        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        Reading the sentence…
-      </div>
-    `;
+    showLoadingMessage("Reading the sentence…");
     positionCard(rect);
+  }
+
+  function showLoadingMessage(message) {
+    if (!host?.isConnected) {
+      return;
+    }
+
+    const body = shadow.querySelector(".body");
+    const loading = document.createElement("div");
+    loading.className = "loading";
+
+    const dots = document.createElement("span");
+    dots.className = "dots";
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(
+      document.createElement("i"),
+      document.createElement("i"),
+      document.createElement("i")
+    );
+
+    loading.append(dots, document.createTextNode(message));
+    body.replaceChildren(loading);
   }
 
   function showExplanation(explanation) {
@@ -405,7 +446,7 @@
     body.textContent = explanation;
   }
 
-  function showError(message, includeSettings = false) {
+  function showError(message, onConnect = null) {
     if (!host?.isConnected) {
       return;
     }
@@ -416,12 +457,12 @@
     error.textContent = message;
     body.replaceChildren(error);
 
-    if (includeSettings) {
+    if (onConnect) {
       const button = document.createElement("button");
       button.className = "settings";
       button.type = "button";
-      button.textContent = "Open settings";
-      button.addEventListener("click", () => chrome.runtime.openOptionsPage());
+      button.textContent = "Connect account";
+      button.addEventListener("click", onConnect);
       body.append(button);
     }
   }

@@ -1,16 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Word in Context",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Select a word to understand what it means in its sentence.",
   "permissions": [
-    "storage"
+    "storage",
+    "identity"
   ],
   "host_permissions": [
-    "https://api.openai.com/*"
+    "https://libraryuniverse.com/*",
+    "http://localhost:3000/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_title": "Word in Context settings"

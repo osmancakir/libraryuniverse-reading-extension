@@ -1,5 +1,17 @@
-const OPENAI_ENDPOINT = "https://api.openai.com/v1/responses";
-const MODEL = "gpt-5.4-nano";
+import {
+  NotConnectedError,
+  connect,
+  disconnect,
+  explainWord,
+  fetchSession,
+  getStoredAccount,
+  getStoredToken
+} from "./api.js";
+
+/**
+ * Message broker between the page (content.js), the settings page, and the
+ * Library Universe API. All network calls happen here, in the service worker.
+ */
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === "install") {
@@ -11,77 +23,61 @@ chrome.action.onClicked.addListener(() => {
   chrome.runtime.openOptionsPage();
 });
 
+const handlers = {
+  async EXPLAIN_WORD(payload) {
+    return { explanation: await explainWord(payload ?? {}) };
+  },
+
+  async CONNECT_ACCOUNT() {
+    return { user: await connect() };
+  },
+
+  async DISCONNECT_ACCOUNT() {
+    await disconnect();
+    return { connected: false };
+  },
+
+  async GET_STATUS() {
+    const token = await getStoredToken();
+
+    if (!token) {
+      return { connected: false, user: null };
+    }
+
+    try {
+      const session = await fetchSession();
+      return { connected: true, user: session.user, quota: session.quota };
+    } catch (error) {
+      if (error instanceof NotConnectedError) {
+        return { connected: false, user: null };
+      }
+      // Offline or server trouble: report the account we already knew about.
+      return { connected: true, user: await getStoredAccount(), error: error.message };
+    }
+  }
+};
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== "EXPLAIN_WORD") {
+  const type = message?.type;
+
+  // Own properties only, so a message type like "constructor" cannot reach
+  // something inherited from Object.prototype.
+  if (typeof type !== "string" || !Object.hasOwn(handlers, type)) {
     return false;
   }
 
-  explainWord(message.payload)
-    .then((explanation) => sendResponse({ ok: true, explanation }))
-    .catch((error) => sendResponse({ ok: false, error: error.message }));
+  const handler = handlers[type];
+
+  handler(message.payload)
+    .then((result) => sendResponse({ ok: true, ...result }))
+    .catch((error) =>
+      sendResponse({
+        ok: false,
+        error: error.message,
+        // Lets the page offer a "Connect account" button instead of a dead end.
+        needsConnect: error instanceof NotConnectedError
+      })
+    );
 
   return true;
 });
-
-async function explainWord(payload) {
-  const word = typeof payload?.word === "string" ? payload.word.trim() : "";
-  const sentence =
-    typeof payload?.sentence === "string" ? payload.sentence.trim() : "";
-
-  if (!word || !sentence) {
-    throw new Error("Select one word in a sentence first.");
-  }
-
-  const { openaiApiKey } = await chrome.storage.local.get("openaiApiKey");
-
-  if (!openaiApiKey) {
-    throw new Error("Add your OpenAI API key in the extension settings.");
-  }
-
-  const response = await fetch(OPENAI_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${openaiApiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      reasoning: {
-        effort: "none"
-      },
-      store: false,
-      instructions:
-        "Explain the selected word exactly as it is used in the provided sentence. " +
-        "Use plain language. Give the contextual meaning first, then one brief note " +
-        "about why that meaning fits. Write no more than two short sentences. " +
-        "Do not use markdown, headings, or quotation marks around the answer.",
-      input: `Selected word: ${word}\nSentence: ${sentence}`,
-      max_output_tokens: 120
-    })
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const apiMessage = data?.error?.message;
-    throw new Error(apiMessage || `OpenAI request failed (${response.status}).`);
-  }
-
-  const explanation = extractOutputText(data);
-
-  if (!explanation) {
-    throw new Error("OpenAI returned an empty explanation. Please try again.");
-  }
-
-  return explanation;
-}
-
-function extractOutputText(response) {
-  return (response?.output || [])
-    .filter((item) => item.type === "message")
-    .flatMap((item) => item.content || [])
-    .filter((part) => part.type === "output_text")
-    .map((part) => part.text)
-    .join("")
-    .trim();
-}
