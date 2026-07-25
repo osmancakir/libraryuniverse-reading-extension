@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Word in Context — Settings</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">a</span>
+          <span>Word in Context</span>
+        </div>
+        <p class="eyebrow">One word, made clear.</p>
+        <h1 id="page-title">Understand words without leaving the page.</h1>
+        <p class="lede">
+          Select a single word on any website. A short explanation of what it
+          means in that exact sentence will appear beside it.
+        </p>
+
+        <div class="example" aria-label="Example">
+          <p>Her answer was <mark>deliberate</mark>, each word carefully chosen.</p>
+          <div class="example-card">
+            <strong>deliberate</strong>
+            <span>
+              Here it means intentional and carefully considered, not accidental
+              or rushed.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card" aria-labelledby="setup-title">
+        <div class="step">01</div>
+        <h2 id="setup-title">Connect OpenAI</h2>
+        <p class="helper">
+          Add an API key to start explaining words. It stays in Chrome's local
+          extension storage on this browser.
+        </p>
+
+        <form id="settings-form">
+          <label for="api-key">OpenAI API key</label>
+          <div class="input-row">
+            <input
+              id="api-key"
+              name="api-key"
+              type="password"
+              placeholder="sk-…"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            >
+            <button
+              id="toggle-key"
+              class="toggle"
+              type="button"
+              aria-label="Show API key"
+              aria-pressed="false"
+            >
+              Show
+            </button>
+          </div>
+
+          <button class="save" type="submit">Save API key</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="divider"></div>
+
+        <div class="details">
+          <div>
+            <span class="detail-label">Model</span>
+            <strong>GPT-5.4 nano</strong>
+          </div>
+          <div>
+            <span class="detail-label">Sent to OpenAI</span>
+            <strong>Word + sentence</strong>
+          </div>
+        </div>
+
+        <p class="notice">
+          This direct-key setup is intended for personal development and local
+          use. Before publishing the extension, route requests through your own
+          backend so customers cannot extract or misuse a shared API key.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      After saving, refresh any pages that were already open and select one word.
+    </footer>
+
+    <script src="options.js"></script>
+  </body>
+</html>
