@@ -20,13 +20,14 @@ a link back to that page.
 
 ## Install locally
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked** and select this folder.
-4. On the settings page that opens, click **Connect Library Universe** and sign
+1. Run `npm run build:dev`.
+2. Open `chrome://extensions`.
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select `dist/dev`.
+5. On the settings page that opens, click **Connect Library Universe** and sign
    in as you normally would.
-5. Refresh any webpage that was already open.
-6. Select one word and wait briefly for its contextual explanation.
+6. Refresh any webpage that was already open.
+7. Select one word and wait briefly for its contextual explanation.
 
 Click the extension's toolbar button at any time to reopen settings.
 
@@ -78,9 +79,14 @@ extensions list on the pairing page.
 
 ## Developing against a local server
 
-Open the extension's settings, expand **Developer settings**, and set the server
-address to `http://localhost:3000`. Saving disconnects the current account,
-because a token only ever belongs to the server that issued it.
+Run `npm run build:dev`, load `dist/dev` as the unpacked extension, then expand
+**Developer settings** and set the server address to
+`http://localhost:3000`. Saving disconnects the current account, because a
+token only ever belongs to the server that issued it.
+
+The development build adds localhost access, uses `config.dev.js`, and includes
+the server selector. Run the build again and reload the unpacked extension
+after changing source files.
 
 An unpacked extension gets a different id on every machine. The web app allows
 any well-formed id when `CHROME_EXTENSION_IDS` is unset and it is not running in
@@ -89,11 +95,21 @@ production; in production only the ids on that list may pair.
 ## Tests
 
 ```sh
-node --test "tests/*.test.mjs"
+npm test
 ```
 
-## Before publishing
+## Publishing build
 
-- Remove `http://localhost:3000/*` from `host_permissions` in `manifest.json`.
-- Note the extension id from the Chrome Web Store listing and add it to
-  `CHROME_EXTENSION_IDS` on the server, so no other extension can pair.
+Run:
+
+```sh
+npm run build:release
+```
+
+This creates `dist/word-in-context-<version>.zip`. The release build uses only
+`https://libraryuniverse.com`, removes the developer settings, and fails if it
+finds a localhost host permission or development-only code in the package.
+Upload that ZIP rather than the repository directory.
+
+After creating the Chrome Web Store listing, add its extension id to
+`CHROME_EXTENSION_IDS` on the server so no other extension can pair.

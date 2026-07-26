@@ -1,19 +1,12 @@
-import {
-  DEFAULT_API_ORIGIN,
-  READER_PATH,
-  getApiOrigin,
-  setApiOrigin
-} from "./config.js";
+import { READER_PATH, getApiOrigin } from "./config.js";
 
 const connection = document.querySelector("#connection");
 const readerLink = document.querySelector("#reader-link");
 const connectButton = document.querySelector("#connect");
 const disconnectButton = document.querySelector("#disconnect");
 const status = document.querySelector("#status");
-const originForm = document.querySelector("#origin-form");
-const originInput = document.querySelector("#api-origin");
 
-void restore();
+void refreshConnection();
 
 connectButton.addEventListener("click", async () => {
   setBusy(connectButton, "Opening Library Universe…");
@@ -44,28 +37,7 @@ disconnectButton.addEventListener("click", async () => {
   await refreshConnection();
 });
 
-originForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  try {
-    // The token belongs to one server, so it cannot follow us to another.
-    await send({ type: "DISCONNECT_ACCOUNT" });
-    const origin = await setApiOrigin(originInput.value);
-    originInput.value = origin === DEFAULT_API_ORIGIN ? "" : origin;
-    setStatus(`Now using ${origin}. Connect your account again.`);
-    await refreshConnection();
-  } catch {
-    setStatus("Enter a full address, for example http://localhost:3000.", true);
-  }
-});
-
-async function restore() {
-  const origin = await getApiOrigin();
-  originInput.value = origin === DEFAULT_API_ORIGIN ? "" : origin;
-  await refreshConnection();
-}
-
-async function refreshConnection() {
+export async function refreshConnection() {
   const response = await send({ type: "GET_STATUS" });
   const account = response.ok ? response.user : null;
   const isConnected = Boolean(response.ok && response.connected && account);
@@ -112,7 +84,7 @@ function render(title, ...lines) {
   connection.replaceChildren(heading, ...details);
 }
 
-function send(message) {
+export function send(message) {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage(message, (response) => {
       if (chrome.runtime.lastError) {
@@ -133,7 +105,7 @@ function setBusy(button, label) {
   button.textContent = label;
 }
 
-function setStatus(message, isError = false) {
+export function setStatus(message, isError = false) {
   status.textContent = message ?? "";
   status.classList.toggle("error", Boolean(isError));
 }

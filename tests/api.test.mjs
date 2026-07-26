@@ -62,7 +62,7 @@ globalThis.fetch = async (...args) => {
   return fetchImpl(...args);
 };
 
-const { DEFAULT_API_ORIGIN, getApiOrigin, setApiOrigin } = await import("../config.js");
+const { DEFAULT_API_ORIGIN, getApiOrigin } = await import("../config.js");
 const {
   NotConnectedError,
   connect,
@@ -71,7 +71,7 @@ const {
   getStoredToken
 } = await import("../api.js");
 
-function reset({ token = null, apiOrigin = null } = {}) {
+function reset({ token = null } = {}) {
   storage.clear();
   fetchCalls.length = 0;
   authFlowCalls.length = 0;
@@ -82,7 +82,6 @@ function reset({ token = null, apiOrigin = null } = {}) {
   };
 
   if (token) storage.set("sessionToken", token);
-  if (apiOrigin) storage.set("apiOrigin", apiOrigin);
 }
 
 test("sends the word and sentence to Library Universe, never to OpenAI", async () => {
@@ -240,26 +239,15 @@ test("disconnect still clears the token when the server cannot be reached", asyn
   assert.equal(await getStoredToken(), null);
 });
 
-test("a configured origin overrides the default for every call", async () => {
-  reset({ token: "lue_stored", apiOrigin: "http://localhost:3000" });
+test("the production configuration cannot be redirected through local storage", async () => {
+  reset({ token: "lue_stored" });
+  storage.set("apiOrigin", "http://localhost:3000");
 
   await explainWord({ word: "deliberate", sentence: "Her answer was deliberate." });
 
-  assert.equal(fetchCalls[0][0], "http://localhost:3000/resources/extension/explain");
-});
-
-test("falls back to the default origin when the stored one is unusable", async () => {
-  reset({ apiOrigin: "not a url" });
-
-  assert.equal(await getApiOrigin(), DEFAULT_API_ORIGIN);
-});
-
-test("normalises a saved origin and clears it when emptied", async () => {
-  reset();
-
-  assert.equal(await setApiOrigin("http://localhost:3000/some/path"), "http://localhost:3000");
-  assert.equal(await getApiOrigin(), "http://localhost:3000");
-
-  assert.equal(await setApiOrigin("  "), DEFAULT_API_ORIGIN);
+  assert.equal(
+    fetchCalls[0][0],
+    `${DEFAULT_API_ORIGIN}/resources/extension/explain`
+  );
   assert.equal(await getApiOrigin(), DEFAULT_API_ORIGIN);
 });
