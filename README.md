@@ -3,6 +3,13 @@
 A Chrome Manifest V3 extension that explains a selected word according to the
 sentence in which it appears.
 
+The interface follows the Library Universe design system in
+[docs/brand-design.md](docs/brand-design.md): paper white, library black, a
+serif for words and a sans for everything else, and Warm Brass as this
+product's single accent. Type comes from system font stacks — no font is
+bundled or fetched, so the card never pulls a resource onto the page you are
+reading.
+
 Explanations come from the Library Universe web app. The extension holds no
 OpenAI key and no password — it pairs with your account once and stores a
 scoped access token.

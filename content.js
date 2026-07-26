@@ -243,11 +243,31 @@
     host.style.height = "0";
 
     shadow = host.attachShadow({ mode: "closed" });
+    // The card is a catalog card: paper stock, a brass head-band, square
+    // corners, no ornament that the brand system would not print.
     shadow.innerHTML = `
       <style>
         :host {
           all: initial;
           color-scheme: light;
+
+          --library-black: #111111;
+          --paper-white: #f7f6f2;
+          --ink-blue: #2e3a59;
+          --warm-brass: #bfa76a;
+          --muted-brick: #8c3a2b;
+          --ink-muted: #6f6a63;
+          --ink-body: #2b2926;
+          --hairline: rgba(17, 17, 17, 0.13);
+
+          /* System stacks only — the card must not fetch a font onto
+             someone else's page. */
+          --serif:
+            "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+            Georgia, serif;
+          --sans:
+            system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+            "Helvetica Neue", Arial, sans-serif;
         }
 
         .card {
@@ -255,136 +275,147 @@
           position: fixed;
           width: min(340px, calc(100vw - 24px));
           overflow: hidden;
-          border: 1px solid rgba(42, 37, 32, 0.12);
-          border-radius: 15px;
-          background: #fffdf9;
+          border: 1px solid var(--hairline);
+          border-radius: 3px;
+          background: var(--paper-white);
           box-shadow:
-            0 18px 50px rgba(41, 35, 29, 0.18),
-            0 2px 8px rgba(41, 35, 29, 0.08);
-          color: #27231f;
-          font-family:
-            Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-            sans-serif;
-          font-size: 14px;
-          line-height: 1.5;
+            0 12px 34px rgba(17, 17, 17, 0.13),
+            0 1px 3px rgba(17, 17, 17, 0.07);
+          color: var(--library-black);
+          font-family: var(--sans);
+          font-size: 13.5px;
+          line-height: 1.65;
           animation: enter 140ms ease-out;
+        }
+
+        .band {
+          height: 2px;
+          background: var(--warm-brass);
         }
 
         .top {
           display: flex;
-          align-items: center;
+          align-items: flex-start;
           gap: 10px;
-          padding: 13px 13px 8px 15px;
+          padding: 12px 12px 0 15px;
         }
 
-        .mark {
-          display: grid;
-          width: 26px;
-          height: 26px;
-          flex: 0 0 auto;
-          place-items: center;
-          border-radius: 8px;
-          background: #eae4ff;
-          color: #5b42c2;
-          font-family: Georgia, serif;
-          font-size: 16px;
-          font-weight: 700;
+        .imprint {
+          min-width: 0;
+          flex: 1;
+        }
+
+        .eyebrow {
+          display: block;
+          color: var(--ink-muted);
+          font-size: 9px;
+          font-weight: 600;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
         }
 
         .word {
-          min-width: 0;
-          flex: 1;
+          display: block;
+          margin-top: 4px;
           overflow: hidden;
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: 19px;
-          font-weight: 700;
-          letter-spacing: -0.01em;
+          font-family: var(--serif);
+          font-size: 18px;
+          font-weight: 400;
+          line-height: 1.3;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
 
         .close {
           display: grid;
-          width: 28px;
-          height: 28px;
+          width: 22px;
+          height: 22px;
           padding: 0;
           place-items: center;
           border: 0;
-          border-radius: 8px;
+          border-radius: 2px;
           background: transparent;
-          color: #77716b;
+          color: var(--ink-muted);
           cursor: pointer;
-          font: 18px/1 ui-sans-serif, sans-serif;
+          font: 15px/1 var(--sans);
         }
 
         .close:hover {
-          background: #f2eee8;
-          color: #27231f;
+          background: rgba(17, 17, 17, 0.06);
+          color: var(--library-black);
+        }
+
+        .rule {
+          height: 1px;
+          margin: 11px 15px 0;
+          background: var(--hairline);
         }
 
         .body {
-          padding: 2px 15px 15px;
-          color: #4c4741;
+          padding: 11px 15px 15px;
+          color: var(--ink-body);
         }
 
         .loading {
           display: flex;
           align-items: center;
           gap: 9px;
-          color: #77716b;
+          color: var(--ink-muted);
+          font-size: 12.5px;
         }
 
+        /* Constellation spacing, not a bouncing spinner. */
         .dots {
           display: inline-flex;
-          gap: 3px;
+          gap: 4px;
         }
 
         .dots i {
-          width: 5px;
-          height: 5px;
+          width: 3px;
+          height: 3px;
           border-radius: 50%;
-          background: #7862d2;
-          animation: pulse 900ms infinite ease-in-out;
+          background: var(--warm-brass);
+          animation: fade 1400ms infinite ease-in-out;
         }
 
         .dots i:nth-child(2) {
-          animation-delay: 120ms;
+          animation-delay: 180ms;
         }
 
         .dots i:nth-child(3) {
-          animation-delay: 240ms;
+          animation-delay: 360ms;
         }
 
         .error {
-          color: #8b332b;
+          color: var(--muted-brick);
         }
 
         .settings {
-          margin-top: 10px;
-          padding: 7px 10px;
+          margin-top: 12px;
+          padding: 8px 12px;
           border: 0;
-          border-radius: 8px;
-          background: #5b42c2;
-          color: white;
+          border-radius: 2px;
+          background: var(--ink-blue);
+          color: var(--paper-white);
           cursor: pointer;
-          font: 600 12px/1.2 ui-sans-serif, sans-serif;
+          font: 600 10px/1.2 var(--sans);
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
         }
 
         @keyframes enter {
           from {
             opacity: 0;
-            transform: translateY(4px) scale(0.985);
+            transform: translateY(3px);
           }
         }
 
-        @keyframes pulse {
+        @keyframes fade {
           0%, 70%, 100% {
-            opacity: 0.28;
-            transform: translateY(0);
+            opacity: 0.25;
           }
           35% {
             opacity: 1;
-            transform: translateY(-2px);
           }
         }
 
@@ -395,11 +426,15 @@
         }
       </style>
       <aside class="card" role="status" aria-live="polite">
+        <div class="band" aria-hidden="true"></div>
         <div class="top">
-          <span class="mark" aria-hidden="true">a</span>
-          <strong class="word"></strong>
+          <span class="imprint">
+            <span class="eyebrow">Library Universe</span>
+            <strong class="word"></strong>
+          </span>
           <button class="close" type="button" aria-label="Close">×</button>
         </div>
+        <div class="rule" aria-hidden="true"></div>
         <div class="body"></div>
       </aside>
     `;

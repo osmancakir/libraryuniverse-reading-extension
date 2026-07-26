@@ -3,37 +3,42 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Word in Context — Settings</title>
+    <title>Word in Context — Library Universe</title>
     <link rel="stylesheet" href="options.css">
   </head>
   <body>
     <main>
       <section class="intro" aria-labelledby="page-title">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">a</span>
-          <span>Word in Context</span>
-        </div>
-        <p class="eyebrow">One word, made clear.</p>
-        <h1 id="page-title">Understand words without leaving the page.</h1>
+        <header class="brand">
+          <p class="wordmark">Library Universe</p>
+          <p class="product">Word in Context</p>
+        </header>
+
+        <p class="eyebrow">Learn slowly. Learn deeply.</p>
+        <h1 id="page-title">Understand a word where it stands.</h1>
         <p class="lede">
-          Select a single word on any website. A short explanation of what it
-          means in that exact sentence will appear beside it.
+          Select a single word on any page. A short explanation of what it means
+          in that exact sentence appears beside it, and then gets out of the way.
         </p>
 
-        <div class="example" aria-label="Example">
-          <p>Her answer was <mark>deliberate</mark>, each word carefully chosen.</p>
+        <figure class="example" aria-label="Example">
+          <p class="passage">
+            Her answer was <mark>deliberate</mark>, each word carefully chosen.
+          </p>
           <div class="example-card">
+            <div class="example-band" aria-hidden="true"></div>
+            <span class="example-eyebrow">Library Universe</span>
             <strong>deliberate</strong>
-            <span>
+            <span class="example-body">
               Here it means intentional and carefully considered, not accidental
               or rushed.
             </span>
           </div>
-        </div>
+        </figure>
       </section>
 
       <section class="settings-card" aria-labelledby="setup-title">
-        <div class="step">01</div>
+        <p class="step">Step 01</p>
         <h2 id="setup-title">Connect your account</h2>
         <p class="helper">
           Sign in to Library Universe once. The extension is given its own
@@ -55,16 +60,16 @@
 
         <div class="divider"></div>
 
-        <div class="details">
+        <dl class="details">
           <div>
-            <span class="detail-label">Explanations by</span>
-            <strong>Library Universe</strong>
+            <dt class="detail-label">Explanations by</dt>
+            <dd>Library Universe</dd>
           </div>
           <div>
-            <span class="detail-label">Sent to the server</span>
-            <strong>Word + sentence</strong>
+            <dt class="detail-label">Sent to the server</dt>
+            <dd>Word + sentence</dd>
           </div>
-        </div>
+        </dl>
 
         <details class="advanced">
           <summary>Developer settings</summary>
@@ -92,7 +97,7 @@
     </main>
 
     <footer>
-      After connecting, refresh any pages that were already open and select one word.
+      After connecting, refresh any page that was already open, then select one word.
     </footer>
 
     <script type="module" src="options.js"></script>
