@@ -158,7 +158,14 @@ export async function fetchSession() {
   return data;
 }
 
-export async function explainWord({ word, sentence }) {
+/**
+ * Explains one word in its sentence.
+ *
+ * `pageUrl` and `pageTitle` are what the word is filed under on the Reader
+ * page in Library Universe. They are optional: an explanation still works
+ * without them, it just cannot be traced back to what was being read.
+ */
+export async function explainWord({ word, sentence, pageUrl, pageTitle }) {
   const trimmedWord = typeof word === "string" ? word.trim() : "";
   const trimmedSentence = typeof sentence === "string" ? sentence.trim() : "";
 
@@ -169,7 +176,12 @@ export async function explainWord({ word, sentence }) {
   const data = await request(EXPLAIN_PATH, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ word: trimmedWord, sentence: trimmedSentence })
+    body: JSON.stringify({
+      word: trimmedWord,
+      sentence: trimmedSentence,
+      ...(typeof pageUrl === "string" && pageUrl ? { pageUrl } : {}),
+      ...(typeof pageTitle === "string" && pageTitle ? { pageTitle } : {})
+    })
   });
 
   const explanation = data?.explanation;

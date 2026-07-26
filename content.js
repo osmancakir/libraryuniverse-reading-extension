@@ -2,6 +2,7 @@
   const HOST_ID = "wic-extension-root";
   const MAX_WORD_LENGTH = 80;
   const MAX_SENTENCE_LENGTH = 600;
+  const MAX_PAGE_TITLE_LENGTH = 300;
   const SELECTION_DELAY = 320;
 
   let selectionTimer;
@@ -55,13 +56,42 @@
     explain(word, sentence);
   }
 
+  /**
+   * Where this word is being read.
+   *
+   * Library Universe keeps it so the reader can find the word again on its
+   * Reader page and return to the text. The fragment is dropped here as well
+   * as on the server: it says nothing about which page was read.
+   */
+  function getPageContext() {
+    let pageUrl = "";
+
+    try {
+      const url = new URL(location.href);
+
+      if (url.protocol === "http:" || url.protocol === "https:") {
+        url.username = "";
+        url.password = "";
+        url.hash = "";
+        pageUrl = url.toString();
+      }
+    } catch {
+      // A page we cannot make sense of is simply reported without a URL.
+    }
+
+    return {
+      pageUrl,
+      pageTitle: (document.title || "").trim().slice(0, MAX_PAGE_TITLE_LENGTH)
+    };
+  }
+
   function explain(word, sentence) {
     const currentRequest = ++requestId;
 
     chrome.runtime.sendMessage(
       {
         type: "EXPLAIN_WORD",
-        payload: { word, sentence }
+        payload: { word, sentence, ...getPageContext() }
       },
       (response) => {
         if (currentRequest !== requestId) {

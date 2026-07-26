@@ -1,6 +1,12 @@
-import { DEFAULT_API_ORIGIN, getApiOrigin, setApiOrigin } from "./config.js";
+import {
+  DEFAULT_API_ORIGIN,
+  READER_PATH,
+  getApiOrigin,
+  setApiOrigin
+} from "./config.js";
 
 const connection = document.querySelector("#connection");
+const readerLink = document.querySelector("#reader-link");
 const connectButton = document.querySelector("#connect");
 const disconnectButton = document.querySelector("#disconnect");
 const status = document.querySelector("#status");
@@ -71,6 +77,10 @@ async function refreshConnection() {
   disconnectButton.hidden = !isConnected;
   disconnectButton.disabled = false;
   disconnectButton.textContent = "Disconnect";
+
+  // Where the words collected while reading can be reviewed.
+  readerLink.hidden = !isConnected;
+  readerLink.href = new URL(READER_PATH, await getApiOrigin()).toString();
 
   if (!isConnected) {
     render("Not connected yet.");

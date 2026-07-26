@@ -107,6 +107,36 @@ test("sends the word and sentence to Library Universe, never to OpenAI", async (
   assert.ok(!("apiKey" in body));
 });
 
+test("sends the page a word was read on so it can be filed in the reader", async () => {
+  reset({ token: "lue_stored" });
+
+  await explainWord({
+    word: "deliberate",
+    sentence: "Her answer was deliberate.",
+    pageUrl: "https://example.com/essay",
+    pageTitle: "An essay"
+  });
+
+  const body = JSON.parse(fetchCalls[0][1].body);
+  assert.equal(body.pageUrl, "https://example.com/essay");
+  assert.equal(body.pageTitle, "An essay");
+});
+
+test("omits the page entirely when the caller has none", async () => {
+  reset({ token: "lue_stored" });
+
+  await explainWord({
+    word: "deliberate",
+    sentence: "Her answer was deliberate.",
+    pageUrl: "",
+    pageTitle: ""
+  });
+
+  const body = JSON.parse(fetchCalls[0][1].body);
+  assert.ok(!("pageUrl" in body));
+  assert.ok(!("pageTitle" in body));
+});
+
 test("refuses to call the API when no account is connected", async () => {
   reset();
 

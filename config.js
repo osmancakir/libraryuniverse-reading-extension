@@ -8,6 +8,8 @@
 export const DEFAULT_API_ORIGIN = "https://libraryuniverse.com";
 
 export const PAIR_PATH = "/extension/pair";
+/** Where the words collected while reading can be reviewed. */
+export const READER_PATH = "/reader";
 export const EXPLAIN_PATH = "/resources/extension/explain";
 export const SESSION_PATH = "/resources/extension/session";
 

@@ -14,6 +14,10 @@ Explanations come from the Library Universe web app. The extension holds no
 OpenAI key and no password — it pairs with your account once and stores a
 scoped access token.
 
+Every word you look up is kept in your reader at
+`https://libraryuniverse.com/reader`, grouped by the page you read it on, with
+a link back to that page.
+
 ## Install locally
 
 1. Open `chrome://extensions`.
@@ -34,9 +38,23 @@ Click the extension's toolbar button at any time to reopen settings.
   the settings screen, and it is the only place that talks to the network.
 - `api.js` performs the pairing flow and the API calls.
 - `config.js` holds the server address and storage keys.
-- `options.html` shows which account is connected and lets you disconnect.
+- `options.html` shows which account is connected, links to your reader, and
+  lets you disconnect.
 
-Only the selected word and its containing sentence are sent to the server.
+What is sent to the server: the selected word, its containing sentence, and the
+address and title of the page you are reading. Nothing else from the page.
+
+### Your reader
+
+The page address is what lets Library Universe file a word under what you were
+reading. `/reader` groups your words by page, so a text you struggled through
+shows up as its own vocabulary list, and each group links back to the original
+page so you can carry on reading.
+
+`content.js` strips the fragment and any credentials from the address before
+sending it, and the server does the same again on arrival. Pages that are not
+`http(s)` — `chrome://`, local files — are never reported at all; those words
+are still explained and saved, just without a page.
 
 ### Pairing
 
@@ -49,6 +67,10 @@ stored in `chrome.storage.local`.
 
 The extension sends a random `state` value and refuses any response that does
 not carry the same value back.
+
+The consent screen states that the word, its sentence, and the page address and
+title are sent, and that the words are saved to your reader, before any token
+is issued.
 
 Tokens are scoped to word explanations only, expire after 180 days, and can be
 revoked from either side — **Disconnect** in the extension, or the connected
