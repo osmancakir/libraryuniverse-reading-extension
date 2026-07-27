@@ -158,12 +158,39 @@ export async function fetchSession() {
   return data;
 }
 
+/** The most meanings a card shows, however many the server sends. */
+const MAX_SENSES = 4;
+
+function readLine(value) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** The senses as the server sends them, with anything unusable dropped. */
+function readSenses(rawSenses) {
+  if (!Array.isArray(rawSenses)) {
+    return [];
+  }
+
+  return rawSenses
+    .map((sense) => ({
+      partOfSpeech: readLine(sense?.partOfSpeech),
+      meaning: readLine(sense?.meaning),
+      example: readLine(sense?.example)
+    }))
+    .filter((sense) => sense.meaning)
+    .slice(0, MAX_SENSES);
+}
+
 /**
- * Explains one word in its sentence.
+ * Looks one word up in the sentence it was selected in.
+ *
+ * The answer is the word's meanings, numbered, in the same shape the Reader
+ * page in Library Universe shows. Sending the sentence is what puts the meaning
+ * the word carries *there* first; the rest are its other common meanings.
  *
  * `pageUrl` and `pageTitle` are what the word is filed under on the Reader
- * page in Library Universe. They are optional: an explanation still works
- * without them, it just cannot be traced back to what was being read.
+ * page. They are optional: the lookup still works without them, it just cannot
+ * be traced back to what was being read.
  */
 export async function explainWord({ word, sentence, pageUrl, pageTitle }) {
   const trimmedWord = typeof word === "string" ? word.trim() : "";
@@ -184,11 +211,11 @@ export async function explainWord({ word, sentence, pageUrl, pageTitle }) {
     })
   });
 
-  const explanation = data?.explanation;
+  const senses = readSenses(data?.senses);
 
-  if (typeof explanation !== "string" || !explanation.trim()) {
+  if (senses.length === 0) {
     throw new Error("No explanation came back. Please try again.");
   }
 
-  return explanation.trim();
+  return senses;
 }

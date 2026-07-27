@@ -13,7 +13,23 @@ const storage = new Map();
 const fetchCalls = [];
 const authFlowCalls = [];
 
-let fetchImpl = () => jsonResponse({ explanation: "A short explanation." });
+const EXPLAIN_RESPONSE = {
+  word: "deliberate",
+  senses: [
+    {
+      partOfSpeech: "adjective",
+      meaning: "Done on purpose, after thinking it over.",
+      example: "Her answer was deliberate."
+    },
+    {
+      partOfSpeech: "verb",
+      meaning: "To think something over carefully.",
+      example: "The jury deliberated for hours."
+    }
+  ]
+};
+
+let fetchImpl = () => jsonResponse(EXPLAIN_RESPONSE);
 let authFlowImpl = ({ url }) => {
   const state = new URL(url).searchParams.get("state");
   return `${REDIRECT_URI}#token=lue_token&state=${state}`;
@@ -75,7 +91,7 @@ function reset({ token = null } = {}) {
   storage.clear();
   fetchCalls.length = 0;
   authFlowCalls.length = 0;
-  fetchImpl = () => jsonResponse({ explanation: "A short explanation." });
+  fetchImpl = () => jsonResponse(EXPLAIN_RESPONSE);
   authFlowImpl = ({ url }) => {
     const state = new URL(url).searchParams.get("state");
     return `${REDIRECT_URI}#token=lue_token&state=${state}`;
@@ -87,12 +103,14 @@ function reset({ token = null } = {}) {
 test("sends the word and sentence to Library Universe, never to OpenAI", async () => {
   reset({ token: "lue_stored" });
 
-  const explanation = await explainWord({
+  const senses = await explainWord({
     word: "deliberate",
     sentence: "Her answer was deliberate, each word carefully chosen."
   });
 
-  assert.equal(explanation, "A short explanation.");
+  assert.equal(senses.length, 2);
+  // The first meaning is the one the word carries in the sentence that was sent.
+  assert.equal(senses[0].meaning, "Done on purpose, after thinking it over.");
   assert.equal(fetchCalls.length, 1);
 
   const [url, request] = fetchCalls[0];
@@ -104,6 +122,45 @@ test("sends the word and sentence to Library Universe, never to OpenAI", async (
   assert.equal(body.word, "deliberate");
   assert.match(body.sentence, /Her answer was deliberate/);
   assert.ok(!("apiKey" in body));
+});
+
+test("drops senses that carry no meaning, and keeps at most four", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () =>
+    jsonResponse({
+      senses: [
+        { partOfSpeech: "adjective", meaning: "The first meaning.", example: "" },
+        { meaning: "   " },
+        { meaning: "Second." },
+        { meaning: "Third.", example: 42 },
+        { meaning: "Fourth." },
+        { meaning: "Fifth." },
+        { meaning: "Sixth." }
+      ]
+    });
+
+  const senses = await explainWord({
+    word: "deliberate",
+    sentence: "Her answer was deliberate."
+  });
+
+  assert.equal(senses.length, 4);
+  assert.deepEqual(
+    senses.map((sense) => sense.meaning),
+    ["The first meaning.", "Second.", "Third.", "Fourth."]
+  );
+  // A non-string field is dropped rather than rendered as "42".
+  assert.equal(senses[2].example, "");
+});
+
+test("rejects an answer with no usable sense in it", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () => jsonResponse({ senses: [{ meaning: "  " }] });
+
+  await assert.rejects(
+    explainWord({ word: "deliberate", sentence: "Her answer was deliberate." }),
+    /No explanation came back/
+  );
 });
 
 test("sends the page a word was read on so it can be filed in the reader", async () => {

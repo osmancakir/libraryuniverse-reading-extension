@@ -111,7 +111,7 @@
           return;
         }
 
-        showExplanation(response.explanation);
+        showSenses(response.senses);
       }
     );
   }
@@ -383,7 +383,51 @@
 
         .body {
           padding: 11px 15px 15px;
+          max-height: min(46vh, 340px);
+          overflow-y: auto;
           color: var(--ink-body);
+        }
+
+        /* A numbered entry, as the Reader page in Library Universe sets it. */
+        .senses {
+          margin: 0;
+          padding: 0;
+          counter-reset: sense;
+          list-style: none;
+        }
+
+        .senses li {
+          display: flex;
+          gap: 9px;
+          counter-increment: sense;
+        }
+
+        .senses li + li {
+          margin-top: 11px;
+          padding-top: 11px;
+          border-top: 1px solid var(--hairline);
+        }
+
+        .senses li::before {
+          content: counter(sense) ".";
+          flex: none;
+          color: var(--ink-muted);
+          font-variant-numeric: tabular-nums;
+        }
+
+        .sense {
+          min-width: 0;
+        }
+
+        .meaning {
+          margin: 2px 0 0;
+        }
+
+        .example {
+          margin: 3px 0 0;
+          color: var(--ink-muted);
+          font-family: var(--serif);
+          font-style: italic;
         }
 
         .loading {
@@ -502,13 +546,50 @@
     body.replaceChildren(loading);
   }
 
-  function showExplanation(explanation) {
+  /**
+   * The word's meanings, numbered, the way the Reader page in Library Universe
+   * lists them. The first is the meaning it carries in the sentence that was
+   * selected.
+   */
+  function showSenses(senses) {
     if (!host?.isConnected) {
       return;
     }
 
     const body = shadow.querySelector(".body");
-    body.textContent = explanation;
+    const list = document.createElement("ol");
+    list.className = "senses";
+
+    for (const sense of senses) {
+      const item = document.createElement("li");
+
+      const text = document.createElement("div");
+      text.className = "sense";
+
+      if (sense.partOfSpeech) {
+        const partOfSpeech = document.createElement("span");
+        partOfSpeech.className = "eyebrow";
+        partOfSpeech.textContent = sense.partOfSpeech;
+        text.append(partOfSpeech);
+      }
+
+      const meaning = document.createElement("p");
+      meaning.className = "meaning";
+      meaning.textContent = sense.meaning;
+      text.append(meaning);
+
+      if (sense.example) {
+        const example = document.createElement("p");
+        example.className = "example";
+        example.textContent = sense.example;
+        text.append(example);
+      }
+
+      item.append(text);
+      list.append(item);
+    }
+
+    body.replaceChildren(list);
   }
 
   function showError(message, onConnect = null) {

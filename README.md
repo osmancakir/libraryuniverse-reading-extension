@@ -1,7 +1,11 @@
 # Word in Context
 
-A Chrome Manifest V3 extension that explains a selected word according to the
-sentence in which it appears.
+A Chrome Manifest V3 extension that looks a selected word up from the sentence
+in which it appears.
+
+The card shows the word's meanings, numbered, in the shape your reader in
+Library Universe uses. The first is the meaning the word carries in the sentence
+you selected it in; the word's other common meanings follow it.
 
 The interface follows the Library Universe design system in
 [docs/brand-design.md](docs/brand-design.md): paper white, library black, a
@@ -27,7 +31,7 @@ a link back to that page.
 5. On the settings page that opens, click **Connect Library Universe** and sign
    in as you normally would.
 6. Refresh any webpage that was already open.
-7. Select one word and wait briefly for its contextual explanation.
+7. Select one word and wait briefly for its meanings.
 
 Click the extension's toolbar button at any time to reopen settings.
 

@@ -25,7 +25,7 @@ chrome.action.onClicked.addListener(() => {
 
 const handlers = {
   async EXPLAIN_WORD(payload) {
-    return { explanation: await explainWord(payload ?? {}) };
+    return { senses: await explainWord(payload ?? {}) };
   },
 
   async CONNECT_ACCOUNT() {
