@@ -2,6 +2,8 @@ import {
   ACCOUNT_KEY,
   EXPLAIN_PATH,
   PAIR_PATH,
+  PENDING_CONNECTION_KEY,
+  SAFARI_PAIR_CALLBACK_PATH,
   SESSION_PATH,
   TOKEN_KEY,
   apiUrl,
@@ -11,11 +13,12 @@ import {
 /**
  * Pairing with Library Universe and calling its API on the user's behalf.
  *
- * Pairing uses `chrome.identity.launchWebAuthFlow`: Chrome opens the normal
- * website in a window that shares the user's cookies, the user approves there,
- * and the site redirects to `https://<extension-id>.chromiumapp.org/` with a
- * token in the URL fragment. No password ever reaches the extension.
+ * Chrome uses `identity.launchWebAuthFlow`. Safari does not implement that API,
+ * so it opens the same consent screen in a tab and returns through a pinned
+ * HTTPS callback page that only the Safari build injects a script into.
  */
+
+const PENDING_CONNECTION_MAX_AGE = 15 * 60 * 1000;
 
 /** Thrown when the user needs to (re)connect their account. */
 export class NotConnectedError extends Error {
@@ -49,27 +52,114 @@ async function forgetConnection() {
  * Resolves with the connected account.
  */
 export async function connect() {
-  const redirectUri = chrome.identity.getRedirectURL();
   // Round-tripped through the website so a stray redirect cannot hand us a
   // token we never asked for.
   const state = crypto.randomUUID();
+  const apiOrigin = await getApiOrigin();
+  const authUrl = new URL(PAIR_PATH, apiOrigin);
 
-  const authUrl = new URL(PAIR_PATH, await getApiOrigin());
+  if (typeof chrome.identity?.launchWebAuthFlow === "function") {
+    const redirectUri = chrome.identity.getRedirectURL();
+    authUrl.searchParams.set("redirect_uri", redirectUri);
+    authUrl.searchParams.set("state", state);
+
+    const resultUrl = await chrome.identity.launchWebAuthFlow({
+      url: authUrl.toString(),
+      interactive: true
+    });
+
+    if (!resultUrl) {
+      throw new Error("Connecting was cancelled.");
+    }
+
+    await acceptPairingResult(resultUrl, state);
+    const session = await fetchSession();
+    return session.user;
+  }
+
+  // Safari's identity API is unsupported. Apple recommends starting OAuth in
+  // a new tab; the HTTPS callback is picked up by auth-callback.js.
+  const redirectUri = new URL(SAFARI_PAIR_CALLBACK_PATH, apiOrigin).toString();
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("state", state);
 
-  const resultUrl = await chrome.identity.launchWebAuthFlow({
-    url: authUrl.toString(),
-    interactive: true
+  await chrome.storage.local.set({
+    [PENDING_CONNECTION_KEY]: {
+      state,
+      apiOrigin: new URL(apiOrigin).origin,
+      createdAt: Date.now()
+    }
   });
 
-  if (!resultUrl) {
-    throw new Error("Connecting was cancelled.");
+  try {
+    await chrome.tabs.create({ url: authUrl.toString() });
+  } catch (error) {
+    await chrome.storage.local.remove(PENDING_CONNECTION_KEY);
+    throw error;
   }
 
+  // The consent screen is now responsible for completing the connection. The
+  // options page notices the token through storage.onChanged.
+  return null;
+}
+
+/**
+ * Completes Safari's new-tab pairing flow.
+ *
+ * The callback's location is checked against runtime.MessageSender, and the
+ * result is protected by the stored one-time state.
+ */
+export async function completeSafariConnection(callbackUrl, senderUrl) {
+  const expectedUrl = new URL(
+    SAFARI_PAIR_CALLBACK_PATH,
+    await getApiOrigin()
+  );
+  let resultUrl;
+  let sourceUrl;
+
+  try {
+    resultUrl = new URL(callbackUrl);
+    sourceUrl = new URL(senderUrl);
+  } catch {
+    throw new Error("Library Universe returned an invalid connection response.");
+  }
+
+  if (
+    resultUrl.origin !== expectedUrl.origin ||
+    resultUrl.pathname !== expectedUrl.pathname ||
+    sourceUrl.origin !== expectedUrl.origin ||
+    sourceUrl.pathname !== expectedUrl.pathname
+  ) {
+    throw new Error("Library Universe returned an invalid connection response.");
+  }
+
+  const stored = await chrome.storage.local.get(PENDING_CONNECTION_KEY);
+  const pending = stored?.[PENDING_CONNECTION_KEY];
+
+  if (
+    !pending ||
+    typeof pending.state !== "string" ||
+    pending.apiOrigin !== expectedUrl.origin ||
+    typeof pending.createdAt !== "number"
+  ) {
+    throw new Error("This connection request is no longer active. Start again.");
+  }
+
+  if (Date.now() - pending.createdAt > PENDING_CONNECTION_MAX_AGE) {
+    await chrome.storage.local.remove(PENDING_CONNECTION_KEY);
+    throw new Error("This connection request expired. Start again.");
+  }
+
+  await acceptPairingResult(resultUrl.toString(), pending.state);
+  await chrome.storage.local.remove(PENDING_CONNECTION_KEY);
+  const session = await fetchSession();
+  return session.user;
+}
+
+async function acceptPairingResult(resultUrl, expectedState) {
   const result = new URLSearchParams(new URL(resultUrl).hash.slice(1));
 
-  if (result.get("state") !== state) {
+  if (result.get("state") !== expectedState) {
     throw new Error("The response did not match this request. Please try again.");
   }
 
@@ -88,10 +178,6 @@ export async function connect() {
   }
 
   await storeToken(token);
-
-  // Confirm the token works and cache who it belongs to for the options page.
-  const session = await fetchSession();
-  return session.user;
 }
 
 /** Revokes the token server-side, then forgets it locally either way. */

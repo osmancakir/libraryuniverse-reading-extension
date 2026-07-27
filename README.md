@@ -1,7 +1,8 @@
 # Word in Context
 
-A Chrome Manifest V3 extension that explains a selected word according to the
-sentence in which it appears.
+A Manifest V3 extension for Chrome and Safari that explains a selected word
+according to the sentence in which it appears. The Safari package is intended
+for iPhone, iPad, and Mac.
 
 The interface follows the Library Universe design system in
 [docs/brand-design.md](docs/brand-design.md): paper white, library black, a
@@ -59,12 +60,20 @@ are still explained and saved, just without a page.
 
 ### Pairing
 
-`chrome.identity.launchWebAuthFlow` opens
+Chrome uses `chrome.identity.launchWebAuthFlow` to open
 `https://libraryuniverse.com/extension/pair` in a window that shares your normal
 browser session. You approve there, and the site redirects to
-`https://<extension-id>.chromiumapp.org/` with a token in the URL **fragment**,
-so the token never appears in a server log or `Referer` header. The token is
-stored in `chrome.storage.local`.
+`https://<extension-id>.chromiumapp.org/` with a token in the URL **fragment**.
+
+Safari does not implement the WebExtensions `identity` API. Its build instead
+opens the same consent page in a normal Safari tab and returns through the
+pinned HTTPS relay at
+`https://libraryuniverse.com/extension/pair/safari`. Only the Safari package
+injects the relay script, and the background worker checks the callback origin,
+path, 15-minute lifetime, and one-time `state` before accepting the token.
+
+In both flows the fragment keeps the token out of server logs and `Referer`
+headers. The token is stored in `chrome.storage.local`.
 
 The extension sends a random `state` value and refuses any response that does
 not carry the same value back.
@@ -98,7 +107,9 @@ production; in production only the ids on that list may pair.
 npm test
 ```
 
-## Publishing build
+## Publishing builds
+
+### Chrome
 
 Run:
 
@@ -113,3 +124,80 @@ Upload that ZIP rather than the repository directory.
 
 After creating the Chrome Web Store listing, add its extension id to
 `CHROME_EXTENSION_IDS` on the server so no other extension can pair.
+
+### Safari, iPhone, and iPad
+
+Create the production Safari Web Extension resources:
+
+```sh
+npm run build:safari
+```
+
+This creates:
+
+- `dist/safari`, which can be passed to Apple's Safari Web Extension packager.
+- `dist/word-in-context-safari-<version>.zip`, which can be uploaded to the
+  web-based Safari Web Extension packager in App Store Connect.
+
+The generated multiplatform Xcode project is committed at
+`safari/Word in Context/Word in Context.xcodeproj`. Run `npm run build:safari`
+before opening it so its referenced extension resources are current.
+
+To regenerate that project, install the full Xcode application, select it as
+the active developer directory, and run:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+xcrun safari-web-extension-packager dist/safari \
+  --project-location safari \
+  --app-name "Word in Context" \
+  --bundle-identifier com.libraryuniverse.wordincontext \
+  --swift
+```
+
+The tool was called `safari-web-extension-converter` in older Xcode releases.
+The generated project contains the iOS/iPadOS app that installs the extension;
+the JavaScript package cannot be installed directly on an iPhone or iPad.
+
+In Xcode:
+
+1. Select your Apple Developer team for both the containing app and extension
+   targets.
+2. Add the required iOS app icons to the containing app's `Assets.xcassets`.
+3. Run the iOS scheme on a simulator first, then a signed iPhone or iPad.
+4. Enable **Word in Context** under **Settings → Apps → Safari → Extensions**
+   and grant it website access.
+5. Archive the containing app and upload it to App Store Connect. Test through
+   TestFlight before submitting it for App Review.
+
+App Store distribution and testing on a physical iPhone or iPad require Apple
+Developer Program membership. A simulator build does not.
+
+#### Required Library Universe server support
+
+The server must accept this one additional, exact pairing redirect:
+
+```text
+https://libraryuniverse.com/extension/pair/safari
+```
+
+It must identify that redirect as the trusted Safari app
+(`com.libraryuniverse.wordincontext`), continue returning `token`, `state`, or
+`error` in the URL fragment, and serve any HTML document at the callback path.
+Do not allow arbitrary same-origin redirect paths.
+
+The current server in the sibling `libraryuniverse_webapp` repository accepts
+only `*.chromiumapp.org` redirects, so this server change must be deployed
+before Safari account connection can work.
+
+For Safari development resources, including localhost access and developer
+settings, run:
+
+```sh
+npm run build:safari:dev
+```
+
+This refreshes the `dist/safari` resources referenced by the Xcode project.
+Stop and run the app again in Xcode, then set the extension's developer server
+address to `http://localhost:3000`. Run `npm run build:safari` again before
+creating a release or archive.

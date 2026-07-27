@@ -6,6 +6,11 @@
   "scripts": {
     "build:dev": "node scripts/build-extension.mjs dev",
     "build:release": "node scripts/build-extension.mjs release",
+    "build:safari:dev": "node scripts/build-extension.mjs safari-dev",
+    "build:safari": "node scripts/build-extension.mjs safari",
     "test": "node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
   }
 }

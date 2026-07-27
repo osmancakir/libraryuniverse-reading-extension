@@ -12,6 +12,7 @@ const REDIRECT_URI = `https://${EXTENSION_ID}.chromiumapp.org/`;
 const storage = new Map();
 const fetchCalls = [];
 const authFlowCalls = [];
+const tabCreateCalls = [];
 
 let fetchImpl = () => jsonResponse({ explanation: "A short explanation." });
 let authFlowImpl = ({ url }) => {
@@ -26,6 +27,14 @@ function jsonResponse(body, status = 200) {
     json: async () => body
   };
 }
+
+const identityApi = {
+  getRedirectURL: () => REDIRECT_URI,
+  launchWebAuthFlow: async (options) => {
+    authFlowCalls.push(options);
+    return authFlowImpl(options);
+  }
+};
 
 globalThis.chrome = {
   storage: {
@@ -48,11 +57,11 @@ globalThis.chrome = {
       }
     }
   },
-  identity: {
-    getRedirectURL: () => REDIRECT_URI,
-    launchWebAuthFlow: async (options) => {
-      authFlowCalls.push(options);
-      return authFlowImpl(options);
+  identity: identityApi,
+  tabs: {
+    async create(options) {
+      tabCreateCalls.push(options);
+      return { id: 1, ...options };
     }
   }
 };
@@ -65,6 +74,7 @@ globalThis.fetch = async (...args) => {
 const { DEFAULT_API_ORIGIN, getApiOrigin } = await import("../config.js");
 const {
   NotConnectedError,
+  completeSafariConnection,
   connect,
   disconnect,
   explainWord,
@@ -75,6 +85,8 @@ function reset({ token = null } = {}) {
   storage.clear();
   fetchCalls.length = 0;
   authFlowCalls.length = 0;
+  tabCreateCalls.length = 0;
+  chrome.identity = identityApi;
   fetchImpl = () => jsonResponse({ explanation: "A short explanation." });
   authFlowImpl = ({ url }) => {
     const state = new URL(url).searchParams.get("state");
@@ -213,6 +225,51 @@ test("reports a cancelled pairing without storing anything", async () => {
   };
 
   await assert.rejects(connect(), /cancelled/);
+  assert.equal(await getStoredToken(), null);
+});
+
+test("Safari pairs in a new tab through the pinned HTTPS callback", async () => {
+  reset();
+  delete chrome.identity;
+  fetchImpl = () => jsonResponse({ user: { username: "osman" }, quota: {} });
+
+  const initialUser = await connect();
+
+  assert.equal(initialUser, null);
+  assert.equal(tabCreateCalls.length, 1);
+
+  const authUrl = new URL(tabCreateCalls[0].url);
+  const redirectUri = `${DEFAULT_API_ORIGIN}/extension/pair/safari`;
+  const state = authUrl.searchParams.get("state");
+
+  assert.equal(authUrl.pathname, "/extension/pair");
+  assert.equal(authUrl.searchParams.get("redirect_uri"), redirectUri);
+  assert.ok(state);
+  assert.equal(await getStoredToken(), null);
+
+  const callbackUrl = `${redirectUri}#token=lue_safari&state=${state}`;
+  const user = await completeSafariConnection(callbackUrl, callbackUrl);
+
+  assert.equal(user.username, "osman");
+  assert.equal(await getStoredToken(), "lue_safari");
+});
+
+test("Safari rejects a callback message sent from any other page", async () => {
+  reset();
+  delete chrome.identity;
+
+  await connect();
+
+  const authUrl = new URL(tabCreateCalls[0].url);
+  const state = authUrl.searchParams.get("state");
+  const callbackUrl =
+    `${DEFAULT_API_ORIGIN}/extension/pair/safari` +
+    `#token=lue_attacker&state=${state}`;
+
+  await assert.rejects(
+    completeSafariConnection(callbackUrl, "https://example.com/"),
+    /invalid connection response/
+  );
   assert.equal(await getStoredToken(), null);
 });
 

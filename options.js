@@ -1,4 +1,4 @@
-import { READER_PATH, getApiOrigin } from "./config.js";
+import { READER_PATH, TOKEN_KEY, getApiOrigin } from "./config.js";
 
 const connection = document.querySelector("#connection");
 const readerLink = document.querySelector("#reader-link");
@@ -20,8 +20,27 @@ connectButton.addEventListener("click", async () => {
     return;
   }
 
+  if (response.pending) {
+    setStatus("Finish connecting in the Safari tab that just opened.");
+    connectButton.disabled = false;
+    connectButton.textContent = "Open connection again";
+    return;
+  }
+
   setStatus("Connected. Select a word on any page to try it.");
   await refreshConnection();
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && Object.hasOwn(changes, TOKEN_KEY)) {
+    void refreshConnection();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    void refreshConnection();
+  }
 });
 
 disconnectButton.addEventListener("click", async () => {

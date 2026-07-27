@@ -8,12 +8,14 @@
 export const DEFAULT_API_ORIGIN = "https://libraryuniverse.com";
 
 export const PAIR_PATH = "/extension/pair";
+export const SAFARI_PAIR_CALLBACK_PATH = "/extension/pair/safari";
 export const READER_PATH = "/reader";
 export const EXPLAIN_PATH = "/resources/extension/explain";
 export const SESSION_PATH = "/resources/extension/session";
 
 export const TOKEN_KEY = "sessionToken";
 export const ACCOUNT_KEY = "account";
+export const PENDING_CONNECTION_KEY = "pendingConnection";
 export const API_ORIGIN_KEY = "apiOrigin";
 
 export async function getApiOrigin() {

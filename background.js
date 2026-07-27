@@ -1,5 +1,6 @@
 import {
   NotConnectedError,
+  completeSafariConnection,
   connect,
   disconnect,
   explainWord,
@@ -29,7 +30,15 @@ const handlers = {
   },
 
   async CONNECT_ACCOUNT() {
-    return { user: await connect() };
+    const user = await connect();
+    return { user, pending: !user };
+  },
+
+  async COMPLETE_SAFARI_CONNECTION(payload, sender) {
+    const senderUrl = sender?.url || sender?.tab?.url;
+    return {
+      user: await completeSafariConnection(payload?.callbackUrl, senderUrl)
+    };
   },
 
   async DISCONNECT_ACCOUNT() {
@@ -68,7 +77,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   const handler = handlers[type];
 
-  handler(message.payload)
+  handler(message.payload, _sender)
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((error) =>
       sendResponse({

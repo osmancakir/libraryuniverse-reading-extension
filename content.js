@@ -130,6 +130,13 @@
         return;
       }
 
+      if (response.pending) {
+        showError(
+          "Finish connecting in the Safari tab that just opened, then select the word again."
+        );
+        return;
+      }
+
       showLoadingMessage("Reading the sentence…");
       explain(word, sentence);
     });
