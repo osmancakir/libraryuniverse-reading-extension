@@ -1,5 +1,7 @@
 import {
   NotConnectedError,
+  UpdateRequiredError,
+  checkForUpdate,
   connect,
   disconnect,
   explainWord,
@@ -46,7 +48,12 @@ const handlers = {
 
     try {
       const session = await fetchSession();
-      return { connected: true, user: session.user, quota: session.quota };
+      return {
+        connected: true,
+        user: session.user,
+        quota: session.quota,
+        extension: session.extension
+      };
     } catch (error) {
       if (error instanceof NotConnectedError) {
         return { connected: false, user: null };
@@ -54,6 +61,10 @@ const handlers = {
       // Offline or server trouble: report the account we already knew about.
       return { connected: true, user: await getStoredAccount(), error: error.message };
     }
+  },
+
+  async CHECK_FOR_UPDATE() {
+    return { updateCheck: await checkForUpdate() };
   }
 };
 
@@ -70,14 +81,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   handler(message.payload)
     .then((result) => sendResponse({ ok: true, ...result }))
-    .catch((error) =>
+    .catch(async (error) => {
+      let updateCheck = null;
+      if (error instanceof UpdateRequiredError) {
+        try {
+          updateCheck = await checkForUpdate();
+        } catch {
+          // The server's useful update instruction still reaches the user.
+        }
+      }
+
       sendResponse({
         ok: false,
         error: error.message,
-        // Lets the page offer a "Connect account" button instead of a dead end.
-        needsConnect: error instanceof NotConnectedError
-      })
-    );
+        // Lets the page offer the right recovery instead of a dead end.
+        needsConnect: error instanceof NotConnectedError,
+        updateRequired: error instanceof UpdateRequiredError,
+        updateCheck
+      });
+    });
 
   return true;
 });

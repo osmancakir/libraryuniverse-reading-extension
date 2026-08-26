@@ -21,6 +21,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distRoot = path.join(root, "dist");
 const outputDirectory = path.join(distRoot, mode);
 const manifestPath = path.join(root, "manifest.json");
+const packagePath = path.join(root, "package.json");
 const commonFiles = [
   "api.js",
   "background.js",
@@ -41,6 +42,13 @@ await cp(path.join(root, "icons"), path.join(outputDirectory, "icons"), {
 });
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const packageJson = JSON.parse(await readFile(packagePath, "utf8"));
+
+if (manifest.version !== packageJson.version) {
+  throw new Error(
+    `Version mismatch: manifest.json is ${manifest.version}, package.json is ${packageJson.version}`
+  );
+}
 
 if (mode === "dev") {
   manifest.version_name = `${manifest.version}-dev`;

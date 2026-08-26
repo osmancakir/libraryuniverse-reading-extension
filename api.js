@@ -25,6 +25,30 @@ export class NotConnectedError extends Error {
   }
 }
 
+/** Thrown when the server no longer supports this installed extension build. */
+export class UpdateRequiredError extends Error {
+  constructor(message, extension = null) {
+    super(message);
+    this.name = "UpdateRequiredError";
+    this.extension = extension;
+  }
+}
+
+export function getExtensionVersion() {
+  return chrome.runtime.getManifest().version;
+}
+
+/**
+ * Ask Chrome for an update only in response to the server or an explicit user
+ * action. Chrome already checks periodically, so this must not run on a timer.
+ */
+export async function checkForUpdate() {
+  if (typeof chrome.runtime.requestUpdateCheck !== "function") {
+    return { status: "unavailable" };
+  }
+  return chrome.runtime.requestUpdateCheck();
+}
+
 export async function getStoredToken() {
   const stored = await chrome.storage.local.get(TOKEN_KEY);
   const token = stored?.[TOKEN_KEY];
@@ -102,7 +126,10 @@ export async function disconnect() {
     try {
       await fetch(await apiUrl(SESSION_PATH), {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-Extension-Version": getExtensionVersion()
+        }
       });
     } catch {
       // The local token is cleared regardless; it expires server-side anyway.
@@ -125,7 +152,8 @@ async function request(path, init = {}) {
       ...init,
       headers: {
         ...init.headers,
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
+        "X-Extension-Version": getExtensionVersion()
       }
     });
   } catch {
@@ -141,6 +169,12 @@ async function request(path, init = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 426 && data?.code === "extension_update_required") {
+      throw new UpdateRequiredError(
+        data.error || "Word in Context needs an update.",
+        data.extension ?? null
+      );
+    }
     throw new Error(data?.error || `Library Universe request failed (${response.status}).`);
   }
 

@@ -104,6 +104,11 @@ npm test
 
 ## Publishing build
 
+Before every release, increase the numeric Chrome version in both
+`manifest.json` and `package.json`. The build refuses to package mismatched
+versions. Chrome versions contain one to four dot-separated integers, so use
+`0.4.1`, not a prerelease suffix.
+
 Run:
 
 ```sh
@@ -114,6 +119,22 @@ This creates `dist/word-in-context-<version>.zip`. The release build uses only
 `https://libraryuniverse.com`, removes the developer settings, and fails if it
 finds a localhost host permission or development-only code in the package.
 Upload that ZIP rather than the repository directory.
+
+Before publishing, update `CHROME_EXTENSION_LATEST_VERSION` in the webapp and
+deploy the backward-compatible server changes. Then upload the ZIP to the
+existing Chrome Web Store item rather than creating a new listing. Existing
+installations follow that item id and Chrome updates them automatically. Keep
+`CHROME_EXTENSION_MINIMUM_SUPPORTED_VERSION` on an older compatible release
+until the Web Store analytics show that the rollout has reached users.
+Version `0.4.0` is the first release that reports its version. After its rollout,
+the webapp's `CHROME_EXTENSION_ALLOW_LEGACY_CLIENTS` switch can be turned off so
+older builds with no version header receive the normal update instruction.
+
+Every authenticated API call sends the installed manifest version in
+`X-Extension-Version`. The settings page shows when the server advertises a
+newer release and lets the user ask Chrome to check. If a release is older than
+the server's minimum, the extension surfaces the server's update instruction
+and asks Chrome for an update; it never polls for updates on a timer.
 
 After creating the Chrome Web Store listing, add its extension id to
 `CHROME_EXTENSION_IDS` on the server so no other extension can pair.

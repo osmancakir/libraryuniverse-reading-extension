@@ -44,6 +44,10 @@ function jsonResponse(body, status = 200) {
 }
 
 globalThis.chrome = {
+  runtime: {
+    getManifest: () => ({ version: "0.4.0" }),
+    requestUpdateCheck: async () => ({ status: "no_update" })
+  },
   storage: {
     local: {
       async get(keys) {
@@ -81,6 +85,8 @@ globalThis.fetch = async (...args) => {
 const { DEFAULT_API_ORIGIN, getApiOrigin } = await import("../config.js");
 const {
   NotConnectedError,
+  UpdateRequiredError,
+  checkForUpdate,
   connect,
   disconnect,
   explainWord,
@@ -117,6 +123,7 @@ test("sends the word and sentence to Library Universe, never to OpenAI", async (
   assert.equal(url, `${DEFAULT_API_ORIGIN}/resources/extension/explain`);
   assert.equal(request.method, "POST");
   assert.equal(request.headers.Authorization, "Bearer lue_stored");
+  assert.equal(request.headers["X-Extension-Version"], "0.4.0");
 
   const body = JSON.parse(request.body);
   assert.equal(body.word, "deliberate");
@@ -235,6 +242,33 @@ test("surfaces the server's error message", async () => {
   );
 });
 
+test("identifies an update-required response", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () =>
+    jsonResponse(
+      {
+        code: "extension_update_required",
+        error: "Word in Context needs an update.",
+        extension: { minimumSupportedVersion: "0.4.0" }
+      },
+      426
+    );
+
+  await assert.rejects(
+    explainWord({ word: "deliberate", sentence: "Her answer was deliberate." }),
+    (error) => {
+      assert.ok(error instanceof UpdateRequiredError);
+      assert.equal(error.extension.minimumSupportedVersion, "0.4.0");
+      return true;
+    }
+  );
+});
+
+test("asks Chrome for an update only when explicitly requested", async () => {
+  reset();
+  assert.deepEqual(await checkForUpdate(), { status: "no_update" });
+});
+
 test("pairs through launchWebAuthFlow and stores the returned token", async () => {
   reset();
   fetchImpl = () => jsonResponse({ user: { username: "osman" }, quota: {} });
@@ -282,6 +316,7 @@ test("disconnect revokes the token server-side and clears it locally", async () 
   const [url, request] = fetchCalls[0];
   assert.equal(url, `${DEFAULT_API_ORIGIN}/resources/extension/session`);
   assert.equal(request.method, "DELETE");
+  assert.equal(request.headers["X-Extension-Version"], "0.4.0");
   assert.equal(await getStoredToken(), null);
 });
 
