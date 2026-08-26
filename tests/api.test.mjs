@@ -45,7 +45,7 @@ function jsonResponse(body, status = 200) {
 
 globalThis.chrome = {
   runtime: {
-    getManifest: () => ({ version: "0.4.0" }),
+    getManifest: () => ({ version: "0.5.0" }),
     requestUpdateCheck: async () => ({ status: "no_update" })
   },
   storage: {
@@ -90,7 +90,11 @@ const {
   connect,
   disconnect,
   explainWord,
-  getStoredToken
+  fetchSession,
+  getStoredLanguage,
+  getStoredLanguages,
+  getStoredToken,
+  setExplanationLanguage
 } = await import("../api.js");
 
 function reset({ token = null } = {}) {
@@ -109,7 +113,7 @@ function reset({ token = null } = {}) {
 test("sends the word and sentence to Library Universe, never to OpenAI", async () => {
   reset({ token: "lue_stored" });
 
-  const senses = await explainWord({
+  const { senses } = await explainWord({
     word: "deliberate",
     sentence: "Her answer was deliberate, each word carefully chosen."
   });
@@ -123,12 +127,115 @@ test("sends the word and sentence to Library Universe, never to OpenAI", async (
   assert.equal(url, `${DEFAULT_API_ORIGIN}/resources/extension/explain`);
   assert.equal(request.method, "POST");
   assert.equal(request.headers.Authorization, "Bearer lue_stored");
-  assert.equal(request.headers["X-Extension-Version"], "0.4.0");
+  assert.equal(request.headers["X-Extension-Version"], "0.5.0");
 
   const body = JSON.parse(request.body);
   assert.equal(body.word, "deliberate");
   assert.match(body.sentence, /Her answer was deliberate/);
   assert.ok(!("apiKey" in body));
+  // Nothing here says what language the page is in: the sentence answers that,
+  // and the server reads it off.
+  assert.ok(!("pageLanguage" in body));
+});
+
+test("asks in the reader's language, and leaves the field out when it has none", async () => {
+  reset({ token: "lue_stored" });
+
+  await explainWord({ word: "deliberate", sentence: "Her answer was deliberate." });
+
+  // Nothing cached yet: an omitted field means "answer from the account", which
+  // is what a fresh install and an older build both rely on.
+  assert.ok(!("language" in JSON.parse(fetchCalls[0][1].body)));
+
+  storage.set("explanationLanguage", "tr");
+  await explainWord({ word: "deliberate", sentence: "Her answer was deliberate." });
+  assert.equal(JSON.parse(fetchCalls[1][1].body).language, "tr");
+
+  // A card asking again in another language overrules the stored choice.
+  await explainWord({
+    word: "deliberate",
+    sentence: "Her answer was deliberate.",
+    language: "ar"
+  });
+  assert.equal(JSON.parse(fetchCalls[2][1].body).language, "ar");
+});
+
+test("reports both languages of a card, so it can be laid out and labelled", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () =>
+    jsonResponse({ ...EXPLAIN_RESPONSE, language: "ar", sourceLanguage: "de" });
+
+  const answer = await explainWord({
+    word: "Verabredung",
+    sentence: "eine feste Verabredung"
+  });
+
+  assert.equal(answer.language, "ar");
+  assert.equal(answer.sourceLanguage, "de");
+});
+
+test("caches the language list the server sends, and never invents one", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () =>
+    jsonResponse({
+      user: { name: "Reader", username: "reader", email: "reader@example.com" },
+      languages: {
+        explanationLanguage: "tr",
+        options: [
+          { code: "en", label: "English", rtl: false },
+          { code: "ar", label: "العربية", rtl: true },
+          // Unusable rows are dropped rather than rendered as blanks.
+          { code: "", label: "Nameless" },
+          { code: "xx" }
+        ]
+      }
+    });
+
+  const session = await fetchSession();
+
+  assert.deepEqual(
+    session.languages.options.map((option) => option.code),
+    ["en", "ar"]
+  );
+  assert.equal(session.languages.options[1].rtl, true);
+  assert.equal(await getStoredLanguage(), "tr");
+  assert.equal((await getStoredLanguages()).length, 2);
+});
+
+test("changes the language for the account, not just this browser", async () => {
+  reset({ token: "lue_stored" });
+  fetchImpl = () => jsonResponse({ explanationLanguage: "ar" });
+
+  assert.equal(await setExplanationLanguage("ar"), "ar");
+
+  const [url, request] = fetchCalls[0];
+  assert.equal(url, `${DEFAULT_API_ORIGIN}/resources/extension/session`);
+  assert.equal(request.method, "PATCH");
+  assert.equal(JSON.parse(request.body).language, "ar");
+  // Cached so the next lookup can be asked for without fetching the session.
+  assert.equal(await getStoredLanguage(), "ar");
+});
+
+test("does not cache a language the server refused", async () => {
+  reset({ token: "lue_stored" });
+  storage.set("explanationLanguage", "tr");
+  fetchImpl = () =>
+    jsonResponse({ error: "That is not a language Library Universe offers." }, 400);
+
+  await assert.rejects(setExplanationLanguage("klingon"), /not a language/);
+
+  // The refusal must not disturb the choice that is actually stored.
+  assert.equal(await getStoredLanguage(), "tr");
+});
+
+test("forgets the cached language when the account is disconnected", async () => {
+  reset({ token: "lue_stored" });
+  storage.set("explanationLanguage", "tr");
+  fetchImpl = () => jsonResponse({ revoked: true });
+
+  await disconnect();
+
+  assert.equal(await getStoredLanguage(), null);
 });
 
 test("drops senses that carry no meaning, and keeps at most four", async () => {
@@ -146,7 +253,7 @@ test("drops senses that carry no meaning, and keeps at most four", async () => {
       ]
     });
 
-  const senses = await explainWord({
+  const { senses } = await explainWord({
     word: "deliberate",
     sentence: "Her answer was deliberate."
   });
@@ -316,7 +423,7 @@ test("disconnect revokes the token server-side and clears it locally", async () 
   const [url, request] = fetchCalls[0];
   assert.equal(url, `${DEFAULT_API_ORIGIN}/resources/extension/session`);
   assert.equal(request.method, "DELETE");
-  assert.equal(request.headers["X-Extension-Version"], "0.4.0");
+  assert.equal(request.headers["X-Extension-Version"], "0.5.0");
   assert.equal(await getStoredToken(), null);
 });
 

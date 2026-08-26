@@ -14,6 +14,14 @@ export const SESSION_PATH = "/resources/extension/session";
 
 export const TOKEN_KEY = "sessionToken";
 export const ACCOUNT_KEY = "account";
+/**
+ * The language cards are written in, and the list of languages on offer. Both
+ * are the server's, cached here only so a card can be asked for without a round
+ * trip first and so the settings page has something to draw before it answers.
+ * The account is the source of truth; the Reader page reads the same value.
+ */
+export const LANGUAGE_KEY = "explanationLanguage";
+export const LANGUAGES_KEY = "languageOptions";
 export const API_ORIGIN_KEY = "apiOrigin";
 
 export async function getApiOrigin() {

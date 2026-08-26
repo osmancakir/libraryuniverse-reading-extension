@@ -6,6 +6,8 @@ const connectButton = document.querySelector("#connect");
 const disconnectButton = document.querySelector("#disconnect");
 const updateButton = document.querySelector("#update");
 const extensionVersion = document.querySelector("#extension-version");
+const languagePanel = document.querySelector("#language-panel");
+const languageSelect = document.querySelector("#explanation-language");
 const status = document.querySelector("#status");
 
 extensionVersion.textContent = chrome.runtime.getManifest().version;
@@ -68,6 +70,58 @@ updateButton.addEventListener("click", async () => {
   }
 });
 
+/**
+ * Changing the picker saves immediately.
+ *
+ * There is no Save button because there is nothing to review: the setting only
+ * shows up on the next word looked up, and a picker that had to be confirmed
+ * would leave people believing they had changed something when they had not.
+ */
+languageSelect.addEventListener("change", async () => {
+  const language = languageSelect.value;
+  languageSelect.disabled = true;
+  setStatus("");
+
+  const response = await send({ type: "SET_LANGUAGE", payload: { language } });
+  languageSelect.disabled = false;
+
+  if (!response.ok) {
+    setStatus(response.error, true);
+    // Put the picker back on whatever is actually stored, rather than leaving
+    // it showing a choice the server never accepted.
+    await refreshConnection();
+    return;
+  }
+
+  languageSelect.value = response.language ?? language;
+  setStatus("Saved. Your next lookup will use it.");
+});
+
+/**
+ * Draws the picker from the list the server sent. The list is never hardcoded
+ * here: Library Universe decides which languages it offers, so a new one
+ * arrives without this build changing.
+ */
+function renderLanguages(languages) {
+  const options = languages?.options ?? [];
+
+  languagePanel.hidden = options.length === 0;
+  if (options.length === 0) return;
+
+  languageSelect.replaceChildren(
+    ...options.map((option) => {
+      const element = document.createElement("option");
+      element.value = option.code;
+      element.textContent = option.label;
+      return element;
+    })
+  );
+
+  if (languages.explanationLanguage) {
+    languageSelect.value = languages.explanationLanguage;
+  }
+}
+
 export async function refreshConnection() {
   const response = await send({ type: "GET_STATUS" });
   const account = response.ok ? response.user : null;
@@ -90,9 +144,13 @@ export async function refreshConnection() {
   readerLink.href = new URL(READER_PATH, await getApiOrigin()).toString();
 
   if (!isConnected) {
+    // Nothing to set a language for yet, and no list to set it from.
+    languagePanel.hidden = true;
     render("Not connected yet.");
     return;
   }
+
+  renderLanguages(response.languages);
 
   const name = account.name || account.username;
   const quota = response.quota;

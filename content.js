@@ -9,6 +9,10 @@
   let requestId = 0;
   let host;
   let shadow;
+  /** The word the card is currently about, so it can be asked again. */
+  let current = null;
+  /** The language list, fetched once per page and only when a card is open. */
+  let languages = null;
 
   document.addEventListener("selectionchange", scheduleSelectionCheck);
   document.addEventListener("keyup", (event) => {
@@ -52,6 +56,7 @@
 
     const sentence = findContainingSentence(range, word);
 
+    current = { word, sentence };
     showLoadingCard(word, rect);
     explain(word, sentence);
   }
@@ -85,13 +90,20 @@
     };
   }
 
-  function explain(word, sentence) {
+  /**
+   * Asks for the word's meanings.
+   *
+   * `language` is only passed when a card asked for something other than the
+   * usual; left out, the service worker sends the reader's standing choice, and
+   * if it does not know one the server answers from the account.
+   */
+  function explain(word, sentence, language) {
     const currentRequest = ++requestId;
 
     chrome.runtime.sendMessage(
       {
         type: "EXPLAIN_WORD",
-        payload: { word, sentence, ...getPageContext() }
+        payload: { word, sentence, language, ...getPageContext() }
       },
       (response) => {
         if (currentRequest !== requestId) {
@@ -111,7 +123,70 @@
           return;
         }
 
-        showSenses(response.senses);
+        showSenses(response.senses, response.language, response.sourceLanguage);
+      }
+    );
+  }
+
+  /**
+   * The languages on offer, as the service worker last heard them. Fetched
+   * lazily — a page where nobody looks a word up should cost nothing — and kept
+   * for the life of the page.
+   */
+  function loadLanguages(onLoaded) {
+    if (languages) {
+      onLoaded(languages);
+      return;
+    }
+
+    chrome.runtime.sendMessage({ type: "GET_LANGUAGES" }, (response) => {
+      if (chrome.runtime.lastError || !response?.ok) {
+        return;
+      }
+
+      languages = response;
+      onLoaded(languages);
+    });
+  }
+
+  /**
+   * Asks for this word again in another language, and makes that the reader's
+   * choice from now on.
+   *
+   * Changing it here changes it everywhere rather than for this page alone. A
+   * per-page memory would be invisible: nothing on the card could show which
+   * pages had their own language, and a reader would have no way to find the
+   * one they set by accident. Doing it in the open — one setting, changed from
+   * wherever you happen to be — is the honest version, and it is undone the
+   * same way it was done.
+   */
+  function askAgainIn(language) {
+    if (!current) {
+      return;
+    }
+
+    const { word, sentence } = current;
+    showLoadingMessage("Reading the sentence…");
+
+    chrome.runtime.sendMessage(
+      { type: "SET_LANGUAGE", payload: { language } },
+      (response) => {
+        if (chrome.runtime.lastError) {
+          showError("The extension was reloaded. Refresh this page and try again.");
+          return;
+        }
+
+        if (!response?.ok) {
+          showError(response?.error || "Could not change the language.");
+          return;
+        }
+
+        const saved = response.language ?? language;
+        if (languages) {
+          languages.language = saved;
+        }
+
+        explain(word, sentence, saved);
       }
     );
   }
@@ -134,6 +209,7 @@
       explain(word, sentence);
     });
   }
+
 
   function cleanSelectedWord(rawSelection) {
     const text = rawSelection.trim();
@@ -464,6 +540,39 @@
           color: var(--muted-brick);
         }
 
+        /* The language this card is written in, and the way to change it. It
+           sits under the rule at the foot of the card: available, never the
+           first thing read. */
+        .footer {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          margin-top: 12px;
+          padding-top: 9px;
+          border-top: 1px solid var(--hairline);
+        }
+
+        .footer select {
+          max-width: 100%;
+          padding: 3px 4px;
+          border: 1px solid transparent;
+          border-radius: 2px;
+          background: transparent;
+          color: var(--ink-muted);
+          cursor: pointer;
+          font: 9px/1.2 var(--sans);
+          font-weight: 600;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+        }
+
+        .footer select:hover,
+        .footer select:focus {
+          border-color: var(--hairline);
+          color: var(--library-black);
+          outline: none;
+        }
+
         .settings {
           margin-top: 12px;
           padding: 8px 12px;
@@ -550,10 +659,25 @@
    * The word's meanings, numbered, the way the Reader page in Library Universe
    * lists them. The first is the meaning it carries in the sentence that was
    * selected.
+   *
+   * A card carries two languages and they need not agree — Arabic meanings for
+   * a German word are the ordinary case for a reader who chose Arabic — so the
+   * direction is set per element. The example sentence follows the word;
+   * everything else follows the meanings.
    */
-  function showSenses(senses) {
+  function showSenses(senses, language, sourceLanguage) {
     if (!host?.isConnected) {
       return;
+    }
+
+    const meaningsDir = directionOf(language);
+    const wordDir = directionOf(sourceLanguage);
+
+    const word = shadow.querySelector(".word");
+    if (wordDir) {
+      word.setAttribute("dir", wordDir);
+    } else {
+      word.removeAttribute("dir");
     }
 
     const body = shadow.querySelector(".body");
@@ -576,12 +700,18 @@
       const meaning = document.createElement("p");
       meaning.className = "meaning";
       meaning.textContent = sense.meaning;
+      if (meaningsDir) {
+        meaning.setAttribute("dir", meaningsDir);
+      }
       text.append(meaning);
 
       if (sense.example) {
         const example = document.createElement("p");
         example.className = "example";
         example.textContent = sense.example;
+        if (wordDir) {
+          example.setAttribute("dir", wordDir);
+        }
         text.append(example);
       }
 
@@ -590,6 +720,72 @@
     }
 
     body.replaceChildren(list);
+    showLanguagePicker(body, language);
+  }
+
+  /** `rtl` when this language needs it, per the list the server sent. */
+  function directionOf(code) {
+    if (!code || !languages) {
+      return null;
+    }
+
+    const option = languages.options?.find((entry) => entry.code === code);
+    return option?.rtl ? "rtl" : null;
+  }
+
+  /**
+   * The language the card is written in, and the way to ask again in another.
+   *
+   * It is drawn only once the list is known, and never blocks the meanings: a
+   * reader who does not care about the language sees the card land exactly as
+   * before, and the row appears underneath a moment later.
+   */
+  function showLanguagePicker(body, language) {
+    // Only the very first call has to wait for the list; every later one is
+    // answered from memory. That first wait is long enough for a reader to
+    // select another word, so the answer is discarded if they did.
+    const pickerRequest = requestId;
+
+    loadLanguages((known) => {
+      // The card may have been closed, or moved on to another word, while the
+      // list was being fetched.
+      if (
+        pickerRequest !== requestId ||
+        !host?.isConnected ||
+        !body.isConnected ||
+        !known.options?.length
+      ) {
+        return;
+      }
+
+      const footer = document.createElement("div");
+      footer.className = "footer";
+
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Explain in");
+
+      for (const option of known.options) {
+        const element = document.createElement("option");
+        element.value = option.code;
+        element.textContent = option.label;
+        select.append(element);
+      }
+
+      // What this card is written in, which for a monolingual lookup is a real
+      // language rather than the `source` that was asked for. Falling back to
+      // the standing choice keeps the row honest on an older answer.
+      const shown = known.options.some((option) => option.code === language)
+        ? language
+        : known.language;
+      if (shown) {
+        select.value = shown;
+      }
+
+      select.addEventListener("change", () => askAgainIn(select.value));
+
+      footer.append(select);
+      body.append(footer);
+    });
   }
 
   function showError(message, onConnect = null) {
@@ -650,5 +846,8 @@
     host?.remove();
     host = null;
     shadow = null;
+    // Nothing left to ask again about. The language list is kept: it belongs to
+    // the page, not to any one card.
+    current = null;
   }
 })();

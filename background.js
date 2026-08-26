@@ -7,7 +7,10 @@ import {
   explainWord,
   fetchSession,
   getStoredAccount,
-  getStoredToken
+  getStoredLanguage,
+  getStoredLanguages,
+  getStoredToken,
+  setExplanationLanguage
 } from "./api.js";
 
 /**
@@ -27,7 +30,23 @@ chrome.action.onClicked.addListener(() => {
 
 const handlers = {
   async EXPLAIN_WORD(payload) {
-    return { senses: await explainWord(payload ?? {}) };
+    return explainWord(payload ?? {});
+  },
+
+  /**
+   * What the card is offered as alternatives, drawn from the last session
+   * fetch. Cached rather than fetched on demand so opening the picker on a card
+   * costs nothing; an install that has never fetched simply has no picker.
+   */
+  async GET_LANGUAGES() {
+    return {
+      language: await getStoredLanguage(),
+      options: await getStoredLanguages()
+    };
+  },
+
+  async SET_LANGUAGE(payload) {
+    return { language: await setExplanationLanguage(payload?.language) };
   },
 
   async CONNECT_ACCOUNT() {
@@ -52,14 +71,25 @@ const handlers = {
         connected: true,
         user: session.user,
         quota: session.quota,
-        extension: session.extension
+        extension: session.extension,
+        languages: session.languages
       };
     } catch (error) {
       if (error instanceof NotConnectedError) {
         return { connected: false, user: null };
       }
-      // Offline or server trouble: report the account we already knew about.
-      return { connected: true, user: await getStoredAccount(), error: error.message };
+      // Offline or server trouble: report the account we already knew about,
+      // and the language list with it — a picker that vanishes when the network
+      // hiccups reads as a feature being taken away.
+      return {
+        connected: true,
+        user: await getStoredAccount(),
+        languages: {
+          explanationLanguage: await getStoredLanguage(),
+          options: await getStoredLanguages()
+        },
+        error: error.message
+      };
     }
   },
 

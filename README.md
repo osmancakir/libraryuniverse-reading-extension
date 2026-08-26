@@ -43,11 +43,31 @@ Click the extension's toolbar button at any time to reopen settings.
   the settings screen, and it is the only place that talks to the network.
 - `api.js` performs the pairing flow and the API calls.
 - `config.js` holds the server address and storage keys.
-- `options.html` shows which account is connected, links to your reader, and
-  lets you disconnect.
+- `options.html` shows which account is connected, links to your reader, sets
+  the language your explanations are written in, and lets you disconnect.
 
 What is sent to the server: the selected word, its containing sentence, and the
 address and title of the page you are reading. Nothing else from the page.
+
+### Languages
+
+You never tell the extension what language a page is in. The sentence it sends
+already says, and the server reads it off — that is why a German noun comes back
+with its article without anyone having chosen German.
+
+The one thing you do choose is what your *explanations* are written in, because
+that is about you rather than about the article: if your strongest language is
+Turkish you want Turkish whether you are reading Zeit or Le Monde. It is one
+setting for your account, shared with your Reader page on the website, and you
+can set it in three places — while connecting, on this settings page, or at the
+foot of any word card.
+
+The list also has "Same language as the text", which gives you a monolingual
+card. That covers the one real reason to want a different language on one
+article than another, without anything being remembered per page.
+
+Changing the language leaves words you have already collected alone. They keep
+the language they were explained in.
 
 ### Your reader
 

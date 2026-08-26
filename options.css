@@ -300,6 +300,30 @@ input:focus {
   background: var(--hairline);
 }
 
+/* The language a card is written in. Shaped like the inputs above it — the
+   picker is a setting, not a decoration. */
+.language select {
+  width: 100%;
+  height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  outline: none;
+  background: #fff;
+  color: var(--library-black);
+  font: 13px/1 var(--sans);
+  transition: border-color 120ms ease;
+}
+
+.language select:focus {
+  border-color: var(--ink-blue);
+  box-shadow: inset 0 0 0 1px var(--ink-blue);
+}
+
+.language .helper {
+  margin-bottom: 0;
+}
+
 .details {
   display: grid;
   margin: 0;
