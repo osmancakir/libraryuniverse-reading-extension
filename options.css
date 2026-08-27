@@ -112,13 +112,19 @@ h1 {
   position: relative;
   max-width: 620px;
   margin: 0;
-  padding: 26px 250px 26px 26px;
+  padding: 26px;
   border: 1px solid var(--hairline);
   background: var(--paper-raised);
+  /* The card beside the passage stacks under it when the figure itself is
+     narrow, which happens at window widths where the page is still two
+     columns — so it is the figure's own width that has to decide. */
+  container-type: inline-size;
 }
 
 .passage {
+  /* Room for the card, which overlaps the figure's right edge. */
   margin: 0;
+  padding-right: 244px;
   color: var(--ink-body);
   font-family: var(--serif);
   font-size: 16px;
@@ -137,7 +143,7 @@ mark {
   top: 50%;
   right: -16px;
   display: flex;
-  width: 246px;
+  width: 270px;
   transform: translateY(-50%);
   flex-direction: column;
   overflow: hidden;
@@ -175,6 +181,84 @@ mark {
 .example-body {
   padding: 11px 15px 15px;
   color: var(--ink-body);
+}
+
+/* The senses as the card itself sets them: numbered, the sentence's own
+   meaning first, the rest under a hairline. See `showSenses` in content.js. */
+.example-senses {
+  margin: 0;
+  padding: 0;
+  counter-reset: sense;
+  list-style: none;
+}
+
+.example-senses li {
+  display: flex;
+  gap: 9px;
+  counter-increment: sense;
+}
+
+.example-senses li + li {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--hairline);
+}
+
+.example-senses li::before {
+  content: counter(sense) ".";
+  flex: none;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.example-sense {
+  min-width: 0;
+}
+
+.example-pos {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.example-meaning {
+  margin: 2px 0 0;
+}
+
+.example-sentence {
+  margin: 3px 0 0;
+  color: var(--ink-muted);
+  font-family: var(--serif);
+  font-style: italic;
+}
+
+/* The language the card is written in, changeable from the card itself. */
+.example-footer {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--hairline);
+  color: var(--ink-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+@container (max-width: 420px) {
+  .passage {
+    padding-right: 0;
+  }
+
+  .example-card {
+    position: static;
+    width: auto;
+    margin-top: 20px;
+    transform: none;
+  }
 }
 
 .settings-card {
@@ -467,13 +551,6 @@ footer {
 
   .example {
     padding: 22px;
-  }
-
-  .example-card {
-    position: static;
-    width: auto;
-    margin-top: 20px;
-    transform: none;
   }
 
   .settings-card {

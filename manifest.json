@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Word in Context",
   "version": "0.5.0",
-  "description": "Select a word while reading. A short explanation of what it means in that sentence appears beside it.",
+  "description": "Select a word while reading. The meaning it carries in that sentence comes first, its other meanings after — in your language.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
