@@ -1,0 +1,98 @@
+:root {
+  --library-black: #111111;
+  --paper-white: #f7f6f2;
+  --ink-blue: #2e3a59;
+  --warm-brass: #bfa76a;
+  --ink-muted: #6f6a63;
+  --ink-body: #2b2926;
+  --hairline: rgba(17, 17, 17, 0.13);
+  --paper-dim: #b9b4ab;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--library-black);
+  color: var(--paper-white);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  background: var(--library-black);
+}
+
+/* A very slow wash, so the black is a room rather than a swatch. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 18% 12%, rgba(191, 167, 106, 0.10), rgba(17, 17, 17, 0) 62%);
+}
+
+.eyebrow {
+  color: var(--warm-brass);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.brass-rule {
+  background: var(--warm-brass);
+  height: 1px;
+}
+
+/* ---- the card, as content.js draws it ---- */
+.card {
+  border: 1px solid var(--hairline);
+  border-radius: 3px;
+  background: var(--paper-white);
+  color: var(--library-black);
+  font-family: var(--sans);
+  line-height: 1.65;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.card .band { background: var(--warm-brass); }
+.card .word { font-family: var(--serif); font-weight: 400; line-height: 1.3; }
+.card .rule { background: var(--hairline); height: 1px; }
+.card .senses { margin: 0; padding: 0; list-style: none; counter-reset: sense; }
+.card .senses li { display: flex; counter-increment: sense; }
+.card .senses li::before {
+  content: counter(sense) ".";
+  flex: none;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.card .pos {
+  color: var(--ink-muted);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.card .meaning { margin: 2px 0 0; color: var(--ink-body); }
+.card .example {
+  margin: 3px 0 0;
+  color: var(--ink-muted);
+  font-family: var(--serif);
+  font-style: italic;
+}
+
+mark.sel {
+  background: #bcd8f7;
+  color: inherit;
+  border-radius: 1px;
+}

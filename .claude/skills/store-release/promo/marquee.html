@@ -1,0 +1,151 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  .tile { width: 1400px; height: 560px; }
+
+  .copy {
+    position: relative;
+    width: 620px;
+    padding: 0 0 0 84px;
+    position: absolute;
+    top: 96px;
+  }
+  .copy .eyebrow { font-size: 13px; }
+  .copy .title { margin: 20px 0 0; font-size: 78px; line-height: 1.06; }
+  .copy .brass-rule { width: 54px; margin: 32px 0 26px; }
+  .copy p {
+    margin: 0;
+    max-width: 470px;
+    color: var(--paper-dim);
+    font-size: 18px;
+    line-height: 1.62;
+  }
+  .marks {
+    margin-top: 46px;
+    color: var(--warm-brass);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .marks span + span::before {
+    content: "·";
+    margin: 0 12px;
+    color: rgba(191, 167, 106, 0.55);
+  }
+
+  /* The page being read: paper, bleeding off the right and bottom edges. */
+  .page {
+    position: absolute;
+    top: 62px;
+    left: 744px;
+    width: 720px;
+    height: 560px;
+    padding: 54px 60px;
+    border-radius: 4px 0 0 0;
+    background: var(--paper-white);
+    color: var(--ink-body);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.85;
+    box-shadow: -40px 0 90px rgba(0, 0, 0, 0.5);
+  }
+  .page h2 {
+    margin: 0 0 18px;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--library-black);
+  }
+  .page p { margin: 0 0 18px; max-width: 560px; }
+  .page .dim { color: rgba(43, 41, 38, 0.42); }
+
+  .card {
+    position: absolute;
+    top: 92px;
+    left: 604px;
+    width: 404px;
+    font-size: 16px;
+  }
+  .card .band { height: 3px; }
+  .card .word { padding: 15px 18px 0; font-size: 22px; }
+  .card .rule { margin: 13px 18px 0; }
+  .card .body { padding: 13px 18px 17px; }
+  .card .senses li { gap: 11px; }
+  .card .senses li + li { margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--hairline); }
+  .card .pos { font-size: 10.5px; }
+  .card .example { font-size: 15px; }
+  .card .imprint { padding: 14px 18px 0; }
+  .card .imprint .kicker {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .card .imprint .word { padding: 0; margin-top: 5px; display: block; }
+  .card .foot {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 18px;
+    padding: 10px 0 14px;
+    border-top: 1px solid var(--hairline);
+    color: var(--ink-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+</style>
+<div class="tile">
+  <div class="copy">
+    <span class="eyebrow">Library Universe</span>
+    <h1 class="title">Word in Context</h1>
+    <div class="brass-rule"></div>
+    <p>Select a word while reading. The meaning it carries in that sentence
+      comes first, its other meanings after — written in your language.</p>
+    <div class="marks">
+      <span>In context</span><span>In your language</span><span>Kept in your reader</span>
+    </div>
+  </div>
+
+  <div class="page">
+    <h2>Marginalia</h2>
+    <p>Scribes left their remarks in the <mark class="sel">margin</mark>, where a
+      later reader would find them standing beside the line they answered.</p>
+    <p class="dim">The habit outlived the manuscripts. Printed books kept the
+      blank border, and readers went on writing into it — a second text running
+      alongside the first, in a hand that never expected an audience. Libraries
+      once scraped such notes away; today they are catalogued, and the margins
+      of a book are read as closely as its pages.</p>
+  </div>
+
+  <div class="card">
+    <div class="band"></div>
+    <div class="imprint">
+      <span class="kicker">Library Universe</span>
+      <span class="word">margin</span>
+    </div>
+    <div class="rule"></div>
+    <div class="body">
+      <ol class="senses">
+        <li>
+          <div class="sense">
+            <span class="pos">Noun</span>
+            <p class="meaning">the blank space around the main text on a page.</p>
+            <p class="example">Notes were written in the margin next to the verses.</p>
+          </div>
+        </li>
+        <li>
+          <div class="sense">
+            <span class="pos">Noun</span>
+            <p class="meaning">an allowance or difference that makes something possible or safe.</p>
+            <p class="example">There is a wide margin for error in this measurement.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <div class="foot">English</div>
+  </div>
+</div>

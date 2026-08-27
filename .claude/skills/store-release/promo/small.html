@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="base.css">
+<style>
+  .tile {
+    width: 440px; height: 280px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 26px 0 30px;
+  }
+
+  .copy {
+    position: relative;
+    width: 200px;
+    flex: none;
+  }
+  .copy .eyebrow { font-size: 8px; }
+  .copy .title { margin: 9px 0 0; font-size: 31px; line-height: 1.1; }
+  .copy .brass-rule { width: 26px; margin: 15px 0 13px; }
+  .copy p {
+    margin: 0;
+    max-width: 180px;
+    color: var(--paper-dim);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .card {
+    position: relative;
+    width: 178px;
+    font-size: 11px;
+  }
+  .card .band { height: 2px; }
+  .card .word { padding: 9px 13px 0; font-size: 16px; }
+  .card .rule { margin: 8px 13px 0; }
+  .card .body { padding: 8px 13px 12px; }
+  .card .senses li { gap: 7px; }
+  .card .pos { font-size: 7.5px; }
+  .card .example { font-size: 10.5px; }
+</style>
+<div class="tile">
+  <div class="copy">
+    <span class="eyebrow">Library Universe</span>
+    <h1 class="title">Word in<br>Context</h1>
+    <div class="brass-rule"></div>
+    <p>The meaning a word carries in the sentence you are reading.</p>
+  </div>
+  <div class="card">
+    <div class="band"></div>
+    <span class="word">margin</span>
+    <div class="rule"></div>
+    <div class="body">
+      <ol class="senses">
+        <li>
+          <div class="sense">
+            <span class="pos">Noun</span>
+            <p class="meaning">the blank space around the main text on a page.</p>
+            <p class="example">Notes were written in the margin next to the verses.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</div>
